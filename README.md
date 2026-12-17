@@ -93,6 +93,7 @@ Ouvrir ensuite `http://127.0.0.1:5500`. Arrêter chaque serveur avec `Ctrl+C` da
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8080/api/health | ConvertTo-Json
 Invoke-RestMethod http://127.0.0.1:8080/api/network/status | ConvertTo-Json
+Invoke-RestMethod http://127.0.0.1:8080/api/network/quality | ConvertTo-Json
 Invoke-RestMethod http://127.0.0.1:8080/api/devices | ConvertTo-Json
 Invoke-RestMethod http://127.0.0.1:8080/api/traffic/live | ConvertTo-Json
 Invoke-RestMethod 'http://127.0.0.1:8080/api/traffic/history?limit=10' | ConvertTo-Json
@@ -106,12 +107,15 @@ Invoke-RestMethod http://127.0.0.1:8080/api/alerts | ConvertTo-Json
 |---|---|
 | `GET /api/health` | Disponibilité du backend et de MySQL |
 | `GET /api/network/status` | Interface active, CIDR, IP locale et passerelle |
+| `GET /api/network/quality` | Mesures ICMP courantes de latence/perte vers la passerelle et Internet |
 | `GET /api/devices` | Appareils connus par NETWATCH |
 | `GET /api/devices/{id}` | Fiche d'un appareil |
 | `GET /api/traffic/live` | Dernière mesure du PC local |
 | `GET /api/traffic/history?limit=100` | Historique borné des mesures du PC |
 | `GET /api/connections?limit=100` | Historique borné des détections |
 | `GET /api/alerts` | Alertes enregistrées |
+
+La qualité réseau utilise `ping.exe` depuis ce PC : quatre sondes ICMPv4 vers la passerelle et la cible Internet numérique `1.1.1.1`, environ toutes les 60 secondes (délai maximal configuré : 1,2 s par sonde). La mesure inclut latence moyenne/minimum/maximum et perte calculée sur ces tentatives. Elle reste en mémoire jusqu'au prochain cycle et n'est pas encore historisée dans MySQL. Certains équipements filtrent ICMP : « aucune réponse » n'établit donc pas à elle seule que la connexion Internet est coupée. La cible, le nombre de sondes, l'intervalle et le délai sont réglables dans `application.properties`.
 
 ## Dépannage
 
@@ -140,6 +144,7 @@ Le backend utilise `127.0.0.1:8080`, le frontend `127.0.0.1:5500`. Fermer le ser
 - Aucun écran de connexion applicatif : NETWATCH est prévu pour un seul utilisateur sur ce PC.
 - Spring Boot est lié à `127.0.0.1`. Ne change pas cette adresse et ne crée pas de règle de pare-feu pour le publier sur le Wi-Fi sans mettre en place authentification et protections API.
 - Le backend n'intercepte pas les paquets de contenu et ne lit ni mots de passe Wi-Fi, ni messages, ni fichiers des appareils.
+- Les sondes ICMP mesurent uniquement le trajet aller-retour depuis le PC vers la passerelle et `1.1.1.1`. Elles n'identifient pas le débit global du Wi-Fi et ne remplacent pas une mesure par routeur.
 - Les informations d'appareils du Wi-Fi domestique ne doivent pas figurer dans une capture ou un dépôt public sans anonymisation.
 - Si un secret est exposé ou ajouté à Git, le renouveler immédiatement.
 

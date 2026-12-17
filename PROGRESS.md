@@ -72,3 +72,12 @@ Phase 6 terminée. Ouvrir http://127.0.0.1:5500 pour valider visuellement le das
 - CORS : introduction de `CorsProperties` (`@ConfigurationProperties`) et du `spring-boot-configuration-processor` optionnel pour générer les métadonnées reconnues par l'IDE.
 - Validation : `mvn clean compile` réussit, métadonnées `netwatch.cors.allowed-origin` générées, API/MySQL UP, CORS frontend conforme et scan Nmap exécuté après redémarrage.
 - Après modification du POM, VS Code doit recharger son modèle Maven via `Java: Update Project Configuration` si les avertissements de cache restent affichés.
+
+## Amélioration — mesure réelle de latence et perte ICMP (17/12/2026)
+- Ajout de sondes ICMPv4 réelles vers la passerelle détectée et la cible IPv4 configurable `1.1.1.1`, quatre essais toutes les 60 secondes.
+- L'API `GET /api/network/quality` expose l'état, les réponses reçues, la perte, ainsi que les latences moyenne/minimum/maximum. Les résultats restent en mémoire ; pas d'historique MySQL ajouté dans cette étape.
+- Dashboard et vue Surveillance affichent ces mesures et signalent qu'une absence de réponse peut venir d'un filtrage ICMP. Les valeurs ne sont pas simulées.
+- La cible est contrôlée comme IPv4 numérique puis passée en argument direct à `ping.exe` (aucun shell). Délai configurable : 1,2 seconde par sonde ; droits administrateur non nécessaires pour ping Windows.
+- Validation : `mvn clean compile`, `npm run check`, backend et MySQL UP ; le nouvel endpoint répond et a reçu les quatre sondes vers chaque cible pendant le relevé contrôlé.
+- Le navigateur doit actualiser la page avec Ctrl+F5 pour charger les nouveaux KPI et la table Surveillance ; validation visuelle finale par l'utilisateur encore attendue.
+- Référence exacte du routeur Orange TOZ toujours attendue pour étudier ses compteurs SNMP ou par appareil.

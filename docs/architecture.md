@@ -5,6 +5,7 @@
 ```mermaid
 flowchart LR
   PC[Windows · carte Wi-Fi] -->|compteurs d'octets| Collector[Collecteur Java planifié]
+  PC -->|sondes ICMP planifiées| Quality[Passerelle et cible Internet]
   Collector -->|nmap -sn| Nmap[Nmap · découverte sans ports]
   Collector -->|mesures et événements| DB[(MySQL local)]
   API[API REST Spring Boot · 127.0.0.1:8080] --> DB
@@ -19,6 +20,7 @@ NETWATCH observe le sous-réseau auquel l'ordinateur est connecté. Il n'est pas
 - `scanner/LocalNetworkDetector` repère l'interface choisie par la route IPv4, son adresse, son masque et la passerelle.
 - `scanner/NmapScanner` exécute `nmap -sn`, lit son XML et refuse les entités externes. Le scan ne demande pas de ports.
 - `scanner/WindowsNetworkCounterReader` lit les compteurs cumulés reçus/envoyés de la carte sélectionnée via PowerShell et `Get-NetAdapterStatistics`.
+- `service/NetworkQualityService` mesure la latence et la perte de sondes ICMPv4 vers la passerelle et la cible IPv4 configurée. Il lance `ping.exe` avec des arguments séparés, sans shell, puis conserve le dernier résultat en mémoire.
 - `service/NetworkDataCollector` enregistre les mesures locales et lance une découverte réseau environ toutes les 60 secondes. L'intervalle mesuré est stocké pour calculer le débit à partir des compteurs cumulés.
 - `controller`, `service`, `repository` et `model` séparent HTTP, règles de service, SQL et formats JSON.
 - `controller/HealthController` distingue l'API disponible de MySQL disponible. Les erreurs détaillées restent dans les logs ; la réponse HTTP n'expose pas les secrets SQL.
@@ -27,7 +29,7 @@ NETWATCH observe le sous-réseau auquel l'ordinateur est connecté. Il n'est pas
 
 `frontend/server.js` sert uniquement les fichiers statiques et n'accepte que les méthodes GET/HEAD. `frontend/js/app.js` utilise l'API locale, échappe les valeurs dynamiques avant insertion HTML et signale le mode DÉMO lorsque les données réelles sont indisponibles. En DÉMO, aucun appareil fictif ne figure dans l'inventaire ou le radar. L'interface n'a pas de dépendance npm et ne télécharge pas de police externe.
 
-Le menu offre six vues : Dashboard, Appareils, Débit réseau, Surveillance, Historique et Paramètres. Le débit par appareil, la latence et la perte de paquets restent `n/d` tant qu'une source ne mesure pas ces valeurs. Le placement des appareils sur le radar est illustratif, pas une mesure de distance ou de latence.
+Le menu offre six vues : Dashboard, Appareils, Débit réseau, Surveillance, Historique et Paramètres. Les KPI de latence/perte et la vue Surveillance montrent des mesures ICMP depuis le PC vers Internet et la passerelle. Le débit par appareil reste `n/d` tant que le routeur ne fournit pas ces compteurs. Le placement des appareils sur le radar est illustratif, pas une mesure de distance ou de latence.
 
 ## Base MySQL
 
@@ -45,7 +47,7 @@ Le menu offre six vues : Dashboard, Appareils, Débit réseau, Surveillance, His
 - Les compteurs Windows agrègent le trafic du PC sur l'interface choisie ; ils ne donnent pas la consommation du routeur.
 - `nmap -sn` donne une observation de découverte. Le routeur peut masquer des clients (réseau invité/isolation) et un appareil en veille peut ne pas répondre.
 - L'API ne récupère pas les statistiques client du routeur et ne fait pas de capture de contenu. SNMP, API constructeur ou compteurs routeur pourront être ajoutés après identification de l'interface du routeur Orange TOZ.
-- L'adresse publique, la latence moyenne et la perte de paquets ne sont pas encore mesurées. Elles ne sont pas remplacées par des estimations silencieuses.
+- L'adresse publique n'est pas encore mesurée. La latence et la perte ICMP sont mesurées à intervalles réguliers, conservées seulement en mémoire et non encore historisées dans MySQL. Un filtrage ICMP peut produire « aucune réponse » sans prouver une coupure Internet.
 - La page Paramètres présente la configuration courante ; elle ne réécrit pas encore les fichiers de configuration.
 
 ## Ports et configuration

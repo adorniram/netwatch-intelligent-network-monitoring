@@ -38,8 +38,8 @@
     <section class="kpis" data-v="dash">
       <div class="kpi"><i data-i="monitor"></i><span>Appareils en ligne</span><b id="k1"></b></div>
       <div class="kpi"><i data-i="activity"></i><span>Consommation</span><b><em id="k2" style="font-style:normal"></em><small id="k2Unit">Go</small></b></div>
-      <div class="kpi"><i data-i="clock"></i><span>Latence moyenne</span><b><em id="lat" style="font-style:normal">n/d</em><small id="latUnit"></small></b></div>
-      <div class="kpi"><i data-i="shield"></i><span>Perte de paquets</span><b><em id="loss">n/d</em><small id="lossUnit"></small></b></div>
+      <div class="kpi"><i data-i="clock"></i><span>Latence ICMP · Internet</span><b><em id="lat" style="font-style:normal">n/d</em><small id="latUnit"></small></b></div>
+      <div class="kpi"><i data-i="shield"></i><span>Perte ICMP · Internet</span><b><em id="loss">n/d</em><small id="lossUnit"></small></b></div>
     </section>
 
     <div class="grid" data-v="dash">
@@ -110,6 +110,11 @@
         <div class="kpi"><i data-i="monitor"></i><span>Appareils en ligne</span><b id="monitorOnline">n/d</b></div>
         <div class="kpi"><i data-i="shield"></i><span>Appareils hors ligne</span><b id="monitorOffline">n/d</b></div>
         <div class="kpi"><i data-i="clock"></i><span>Intervalle de découverte</span><b>60<small>s</small></b></div>
+      </div>
+      <div class="card spaced">
+        <div class="hd"><h2>Qualité de la connexion · sondes ICMP</h2><span class="note" id="qualityChecked">En attente de mesure</span></div>
+        <div class="tw"><table><thead><tr><th>Cible</th><th>Adresse</th><th>État</th><th>Réponses</th><th>Latence moyenne</th><th>Min / max</th><th>Perte ICMP</th></tr></thead><tbody id="qualityRows"></tbody></table></div>
+        <p class="note" id="qualityNote">NETWATCH enverra de petites sondes ICMP vers la passerelle et Internet. Aucune donnée applicative n'est lue.</p>
       </div>
       <div class="grid view-grid">
         <div class="card">

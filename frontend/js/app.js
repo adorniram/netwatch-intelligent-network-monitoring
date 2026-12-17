@@ -44,6 +44,7 @@ let trafficHistory = [];
 let connectionHistory = [];
 let consumptionSummary = null;
 let latestTraffic = null;
+let networkQuality = null;
 let demoDownload = 24;
 let demoUpload = 8;
 let downloadPoints = [];
@@ -298,6 +299,28 @@ function renderMonitorView() {
   $("#monitorNetwork").textContent = networkStatus?.status === "CONNECTED" ? "Connecté" : "Indisponible";
   $("#monitorOnline").textContent = String(online);
   $("#monitorOffline").textContent = String(Math.max(0, devices.length - online));
+  const quality = networkQuality;
+  const targets = [quality?.gateway, quality?.internet].filter(Boolean);
+  $("#qualityRows").innerHTML = targets.length ? targets.map((target) => {
+    const stateLabel = target.state === "MEASURED" ? "Mesuré"
+      : target.state === "NO_RESPONSE" ? "Aucune réponse" : "Indisponible";
+    const stateClass = target.state === "MEASURED" ? "p1" : target.state === "NO_RESPONSE" ? "p2" : "p0";
+    const replies = target.probesSent > 0 ? target.probesReceived + "/" + target.probesSent : "n/d";
+    const average = target.averageLatencyMs == null ? "n/d" : formatNumber(target.averageLatencyMs) + " ms";
+    const minMax = target.minimumLatencyMs == null ? "n/d"
+      : formatNumber(target.minimumLatencyMs) + " / " + formatNumber(target.maximumLatencyMs) + " ms";
+    const loss = target.packetLossPercent == null ? "n/d" : formatNumber(target.packetLossPercent) + " %";
+    return "<tr><td>" + escapeHtml(target.targetName) + "</td><td>" + escapeHtml(target.targetAddress || "n/d")
+      + "</td><td><span class=\"pill " + stateClass + "\">" + stateLabel + "</span></td><td>" + replies
+      + "</td><td>" + average + "</td><td>" + minMax + "</td><td>" + loss + "</td></tr>";
+  }).join("") : '<tr><td colspan="7" class="note">Mesure ICMP en attente du démarrage du backend.</td></tr>';
+  $("#qualityChecked").textContent = quality?.checkedAtUtc
+    ? "Dernière sonde : " + formatTimestamp(quality.checkedAtUtc) : "En attente de mesure";
+  const noReply = targets.filter((target) => target.state === "NO_RESPONSE");
+  $("#qualityNote").textContent = noReply.length
+    ? "Aucune réponse ICMP de " + noReply.map((target) => target.targetName).join(" et ")
+      + ". Le filtrage ICMP est possible : cela ne prouve pas à lui seul une coupure. Mesure depuis ce PC, sans lecture du contenu des communications."
+    : quality?.limitation || "Mesure du trajet aller-retour depuis ce PC. ICMP peut être filtré ; ces sondes ne lisent aucun contenu applicatif.";
   const body = $("#monitorDevices");
   body.innerHTML = devices.length ? devices.map((device) => {
     const state = device.s === 1 ? "En ligne" : device.s === 0 ? "Hors ligne" : "Inconnu";
@@ -331,6 +354,9 @@ function renderSettingsView() {
     ["Adresse publique", networkStatus?.publicIp || "Non relevée"],
     ["Découverte d'appareils", "Nmap · nmap -sn · environ toutes les 60 secondes"],
     ["Compteur de trafic", "Carte réseau de ce PC · Windows"],
+    ["Sondes de qualité", String(networkQuality?.probeCount || 4) + " sondes ICMP vers passerelle et "
+      + (networkQuality?.internet?.targetAddress || "1.1.1.1") + " environ toutes les "
+      + String(networkQuality?.intervalSeconds || 60) + " s"],
     ["CORS frontend", "http://127.0.0.1:5500"],
   ];
   $("#settingsGrid").innerHTML = rows.map(([label, value]) =>
@@ -399,10 +425,13 @@ function renderChart() {
     ? "Compteurs Windows" : demoMode ? "DÉMO" : "n/d";
   $("#flowMeasuredAt").textContent = measurement
     ? `Mesuré ${formatTimestamp(measurement.measuredAtUtc)}` : "En attente d'une mesure";
-  $("#lat").textContent = "n/d";
-  $("#latUnit").textContent = "";
-  $("#loss").textContent = "n/d";
-  $("#lossUnit").textContent = "";
+  const internetQuality = networkQuality?.internet;
+  $("#lat").textContent = internetQuality?.averageLatencyMs == null
+    ? "n/d" : formatNumber(internetQuality.averageLatencyMs);
+  $("#latUnit").textContent = internetQuality?.averageLatencyMs == null ? "" : "ms";
+  $("#loss").textContent = internetQuality?.packetLossPercent == null
+    ? "n/d" : formatNumber(internetQuality.packetLossPercent);
+  $("#lossUnit").textContent = internetQuality?.packetLossPercent == null ? "" : "%";
   $("#peak").textContent = demoMode
     ? `DÉMO · pic récent : ${formatNumber(observedPeak)} Mbps`
     : observedPeak > 0 ? `Pic récent : ${formatNumber(observedPeak)} Mbps` : "En attente de mesure";
@@ -496,8 +525,16 @@ async function refreshBackendState() {
   }
   demoMode = nextDemoMode;
   networkStatus = null;
+  networkQuality = null;
+  let qualityRequestResult = null;
   if (backendUp) {
-    try { networkStatus = await requestJson("/network/status"); } catch { /* réseau non disponible */ }
+    const [statusResult, qualityResult] = await Promise.allSettled([
+      requestJson("/network/status"),
+      requestJson("/network/quality"),
+    ]);
+    if (statusResult.status === "fulfilled") networkStatus = statusResult.value;
+    qualityRequestResult = qualityResult;
+    if (qualityResult.status === "fulfilled") networkQuality = qualityResult.value;
   }
 
   if (backendUp && databaseUp) {
@@ -516,8 +553,8 @@ async function refreshBackendState() {
     consumptionSummary = summaryResult.status === "fulfilled" ? summaryResult.value : null;
     const alerts = alertResult.status === "fulfilled" ? alertResult.value : [];
     renderAlerts(alerts);
-    const partialError = [deviceResult, trafficResult, historyResult, alertResult, connectionResult, summaryResult]
-      .some((result) => result.status === "rejected");
+    const partialError = [deviceResult, trafficResult, historyResult, alertResult, connectionResult, summaryResult,
+      qualityRequestResult].some((result) => result?.status === "rejected");
     setBackendBadge(backendUp, databaseUp, partialError);
   } else {
     devices = [];
@@ -533,6 +570,7 @@ async function refreshBackendState() {
   setDemoNotice();
   selectedDevice = devices.length ? Math.min(selectedDevice, devices.length - 1) : 0;
   renderRadar();
+  renderChart();
   renderDeviceDetails();
   renderDeviceTable();
   renderHeatmap();
