@@ -1,0 +1,16 @@
+target/
+node_modules/
+dist/
+.idea/
+*.class
+*.log
+.env*
+!.env.example
+application-local.properties
+*.pem
+*.key
+*.p12
+*.jks
+*.sql.gz
+Thumbs.db
+.DS_Store

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NETWATCH</title>
+  <meta name="description" content="Tableau de bord local de supervision du réseau Wi-Fi NETWATCH.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="frame"><div class="app">
+  <aside class="side">
+    <div class="rail"><div class="logo" id="logo"></div><span id="gear"></span></div>
+    <nav class="menu" aria-label="Navigation">
+      <label class="srch"><span id="sicon"></span><input id="q" type="search" placeholder="Rechercher un appareil" aria-label="Rechercher un appareil"></label>
+      <div id="nav"></div>
+    </nav>
+  </aside>
+  <main>
+    <header class="top">
+      <div><h1 id="hello">Bonsoir</h1><p id="sub"></p></div>
+      <div class="chips">
+        <span class="chip" id="be" title="État du backend local et de la base de données."><i class="d0 w"></i>Vérification du serveur…</span>
+        <span class="chip"><i class="d0"></i><span id="rate">0 Mbps</span></span>
+        <span class="bell" id="bell" aria-label="Notifications"></span>
+      </div>
+    </header>
+
+    <div class="demo-notice" id="demoNotice" role="status" hidden></div>
+
+    <div class="bar2" data-v="dash">
+      <span class="chip" id="netChip">Réseau local en attente…</span>
+      <div class="seg" id="seg" role="group" aria-label="Période">
+        <button aria-pressed="true" data-p="1">1 h</button><button aria-pressed="false" data-p="6">6 h</button><button aria-pressed="false" data-p="24">24 h</button><button aria-pressed="false" data-p="168">7 j</button><button aria-pressed="false" data-p="720">30 j</button>
+      </div>
+    </div>
+
+    <section class="kpis" data-v="dash">
+      <div class="kpi"><i data-i="monitor"></i><span>Appareils en ligne</span><b id="k1"></b></div>
+      <div class="kpi"><i data-i="activity"></i><span>Consommation</span><b><em id="k2" style="font-style:normal"></em><small id="k2Unit">Go</small></b></div>
+      <div class="kpi"><i data-i="clock"></i><span>Latence moyenne</span><b><em id="lat" style="font-style:normal">n/d</em><small id="latUnit"></small></b></div>
+      <div class="kpi"><i data-i="shield"></i><span>Perte de paquets</span><b><em id="loss">n/d</em><small id="lossUnit"></small></b></div>
+    </section>
+
+    <div class="grid" data-v="dash">
+      <div class="col">
+        <div class="card">
+          <div class="hd"><h2>Débit en direct</h2><span class="note" id="peak"></span></div>
+          <div class="nums"><div><b id="dl">0</b><small>Réception, Mbps</small></div><div class="u"><b id="ul">0</b><small>Envoi, Mbps</small></div></div>
+          <svg class="ch" id="chart" viewBox="0 0 600 190" preserveAspectRatio="none" role="img" aria-label="Courbe du débit en direct"></svg>
+          <p class="note">Mesuré sur la carte réseau de ce PC. Ce n’est pas le débit de tout le Wi-Fi.</p>
+        </div>
+        <div class="card">
+          <div class="hd"><h2>Activité par appareil</h2><span class="note" id="heatNote">24 dernières heures</span></div>
+          <div class="heat" id="heat"></div>
+          <div class="hx"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card radarcard">
+          <div class="hd"><h2>Radar du réseau</h2><span class="note" id="cnt"></span></div>
+          <div class="radar" id="radar">
+            <div class="ring" style="inset:7.5%"><em>100 ms</em></div>
+            <div class="ring" style="inset:22.5%"><em>40 ms</em></div>
+            <div class="ring" style="inset:36%"><em>10 ms</em></div>
+            <div class="sweep"></div>
+            <div class="hub" id="hub"></div>
+          </div>
+          <div class="leg"><span><i style="background:var(--or)"></i>En ligne</span><span><i style="background:var(--warn)"></i>Inconnu</span><span><i style="background:#55555a"></i>Hors ligne</span></div>
+          <p class="note" id="radarNote" style="text-align:center;margin-top:6px">La position est illustrative ; la latence par appareil n’est pas mesurée.</p>
+          <div class="det" id="det"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="low" data-v="dash dev">
+      <div class="card" data-v="dash dev">
+        <div class="hd"><h2>Appareils détectés</h2><span class="note">Les types sont des estimations</span></div>
+        <div class="tw"><table><thead><tr><th>Appareil</th><th>Adresse IP</th><th>Adresse MAC</th><th>Débit</th><th>Vu</th><th>État</th></tr></thead><tbody id="tb"></tbody></table></div>
+      </div>
+      <div class="card" data-v="dash">
+        <div class="hd"><h2>Alertes</h2></div>
+        <div id="al"></div>
+      </div>
+    </div>
+
+    <section class="view" data-v="flow">
+      <div class="hd"><h2>Débit réseau</h2><span class="note">Mesure du PC local, actualisée selon les compteurs Windows</span></div>
+      <div class="kpis view-kpis">
+        <div class="kpi"><i data-i="activity"></i><span>Réception</span><b><em id="flowDl">n/d</em><small>Mbps</small></b></div>
+        <div class="kpi"><i data-i="activity"></i><span>Envoi</span><b><em id="flowUl">n/d</em><small>Mbps</small></b></div>
+        <div class="kpi"><i data-i="clock"></i><span>Intervalle réel</span><b><em id="flowInterval">n/d</em><small>ms</small></b></div>
+        <div class="kpi"><i data-i="monitor"></i><span>Source</span><b id="flowSource">n/d</b></div>
+      </div>
+      <div class="card">
+        <div class="hd"><h2>Courbe en direct</h2><span class="note" id="flowMeasuredAt">En attente d'une mesure</span></div>
+        <svg class="ch" id="chartFlow" viewBox="0 0 600 190" preserveAspectRatio="none" role="img" aria-label="Courbe du débit entrant et sortant du PC"></svg>
+        <p class="note">Le débit par appareil et le débit global du routeur ne sont affichés que si le routeur fournit ces compteurs.</p>
+      </div>
+      <div class="card spaced">
+        <div class="hd"><h2>Mesures récentes</h2><span class="note">Dernières 100 mesures locales</span></div>
+        <div class="tw"><table><thead><tr><th>Date UTC</th><th>Réception</th><th>Envoi</th><th>Intervalle</th><th>Source</th></tr></thead><tbody id="trafficRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="view" data-v="mon">
+      <div class="hd"><h2>Surveillance</h2><span class="note">Disponibilité basée sur la dernière découverte Nmap</span></div>
+      <div class="kpis view-kpis">
+        <div class="kpi"><i data-i="wifi"></i><span>Réseau</span><b id="monitorNetwork">n/d</b></div>
+        <div class="kpi"><i data-i="monitor"></i><span>Appareils en ligne</span><b id="monitorOnline">n/d</b></div>
+        <div class="kpi"><i data-i="shield"></i><span>Appareils hors ligne</span><b id="monitorOffline">n/d</b></div>
+        <div class="kpi"><i data-i="clock"></i><span>Intervalle de découverte</span><b>60<small>s</small></b></div>
+      </div>
+      <div class="grid view-grid">
+        <div class="card">
+          <div class="hd"><h2>État des appareils</h2><span class="note">L'absence de réponse au scan ne prouve pas une panne matérielle</span></div>
+          <div class="tw"><table><thead><tr><th>Appareil</th><th>Adresse IP</th><th>État</th><th>Dernière détection</th></tr></thead><tbody id="monitorDevices"></tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="hd"><h2>Alertes de surveillance</h2></div>
+          <div id="monitorAlerts"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" data-v="hist">
+      <div class="hd"><h2>Historique</h2><span class="note">Événements et mesures conservés dans MySQL</span></div>
+      <div class="card">
+        <div class="hd"><h2>Connexions des appareils</h2><span class="note">Découvertes faites par Nmap</span></div>
+        <div class="tw"><table><thead><tr><th>Appareil</th><th>Adresse IP</th><th>Détecté par</th><th>Apparu</th><th>Disparu</th></tr></thead><tbody id="connectionRows"></tbody></table></div>
+      </div>
+      <div class="card spaced">
+        <div class="hd"><h2>Historique du trafic du PC</h2><span class="note">Octets cumulés entre deux mesures</span></div>
+        <div class="tw"><table><thead><tr><th>Date UTC</th><th>Réception</th><th>Envoi</th><th>Intervalle</th><th>Source</th></tr></thead><tbody id="historyTrafficRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="view" data-v="set">
+      <div class="hd"><h2>Paramètres et état local</h2><span class="note">Valeurs actuelles en lecture seule</span></div>
+      <div class="card">
+        <dl class="settings-grid" id="settingsGrid"></dl>
+      </div>
+      <p class="note settings-note">La modification du réseau surveillé et de la fréquence nécessite un redémarrage du service. Aucun identifiant Wi-Fi n'est lu ou enregistré.</p>
+    </section>
+  </main>
+</div></div>
+
+<script src="js/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "netwatch-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interface locale NETWATCH sans dépendance JavaScript externe",
+  "scripts": {
+    "start": "node frontend/server.js",
+    "check": "node --check frontend/js/app.js"
+  }
+}
