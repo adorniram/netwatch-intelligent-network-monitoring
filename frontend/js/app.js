@@ -1,5 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
-const API = "http://127.0.0.1:8080/api";
+// Live Server utilise l'API du backend séparé ; l'application desktop est servie par Spring Boot.
+const API = window.location.port === "5500" ? "http://127.0.0.1:8080/api" : "/api";
 const HISTORY_LIMIT = 1_000;
 const MAX_POINTS = 60;
 

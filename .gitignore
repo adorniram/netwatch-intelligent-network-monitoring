@@ -1,6 +1,7 @@
 target/
 node_modules/
 dist/
+out/
 .idea/
 *.class
 *.log

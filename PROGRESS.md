@@ -81,3 +81,11 @@ Phase 6 terminée. Ouvrir http://127.0.0.1:5500 pour valider visuellement le das
 - Validation : `mvn clean compile`, `npm run check`, backend et MySQL UP ; le nouvel endpoint répond et a reçu les quatre sondes vers chaque cible pendant le relevé contrôlé.
 - Le navigateur doit actualiser la page avec Ctrl+F5 pour charger les nouveaux KPI et la table Surveillance ; validation visuelle finale par l'utilisateur encore attendue.
 - Référence exacte du routeur Orange TOZ toujours attendue pour étudier ses compteurs SNMP ou par appareil.
+
+## Application desktop Windows (18/12/2026)
+- Ajout d'une fenêtre Electron qui lance le JAR Spring Boot, attend `/api/health`, sert l'interface depuis le backend, puis arrête le processus Java à la fermeture.
+- Maven copie l'interface dans le JAR sous `static/`. Le profil `desktop` exclut `application-local.properties` ; la configuration est conservée dans `%APPDATA%\NETWATCH`.
+- Construction vérifiée : `npm run desktop:make` produit `out/NETWATCH/NETWATCH.exe` et ses ressources Electron/backend. `npm run desktop:install` copie l'application dans le profil utilisateur et crée les raccourcis Bureau/menu Démarrer ; aucune élévation administrateur.
+- Le JAR empaqueté contient l'interface et ne contient pas `application-local.properties`. L'audit npm ne signale aucune vulnérabilité avec le seul paquet de développement Electron.
+- Validation sur l'application installée : fenêtre « NETWATCH » ouverte, racine UI HTTP 200, API backend UP, MySQL UP. La config SQL et le journal restent hors du dépôt.
+- Pour lancer depuis VS Code, le script enlève `ELECTRON_RUN_AS_NODE` injecté par l'environnement, qui empêchait la création de la fenêtre.
